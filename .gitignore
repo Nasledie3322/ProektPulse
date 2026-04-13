@@ -1,0 +1,5 @@
+.env
+postgres-data/
+.dotnet-home/
+**/bin/
+**/obj/

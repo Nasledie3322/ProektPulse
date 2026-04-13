@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: pulseinventory-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-PulseInventoryDb}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - ./postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pulseinventory-api
+    restart: unless-stopped
+    ports:
+      - "5206:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=${POSTGRES_DB:-PulseInventoryDb};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      - Jwt__Key=aA9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08aA
+      - SeedUsers__Admin__UserName=admin
+      - SeedUsers__Admin__Email=admin@example.com
+      - SeedUsers__Admin__FullName=Admin
+      - SeedUsers__Admin__Password=Admin_123!
+      - SeedUsers__Manager__UserName=manager
+      - SeedUsers__Manager__Email=manager@example.com
+      - SeedUsers__Manager__FullName=Manager
+      - SeedUsers__Manager__Password=Manager_123!
+      - SeedUsers__Accountant__UserName=accountant
+      - SeedUsers__Accountant__Email=accountant@example.com
+      - SeedUsers__Accountant__FullName=Accountant
+      - SeedUsers__Accountant__Password=Accountant_123!
+    depends_on:
+      postgres:
+        condition: service_healthy
